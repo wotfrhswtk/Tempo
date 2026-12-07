@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo</title>
+<style>
+  :root {
+    --bg: #1b2433;
+    --bg-soft: #243047;
+    --text: #eef1f6;
+    --muted: #9aa8c0;
+    --line: #34435e;
+    --sun: #f3c969;
+    --rain: #6fa8ff;
+    --err: #ff9b8a;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { color-scheme: dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+  main { width: 100%; max-width: 560px; }
+
+  .search { display: flex; gap: 8px; margin-bottom: 32px; }
+  .search input {
+    flex: 1; min-width: 0;
+    background: var(--bg-soft); color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; font: inherit;
+  }
+  .search input::placeholder { color: var(--muted); }
+  .search button {
+    background: var(--sun); color: #1b2433;
+    border: 0; border-radius: 10px; padding: 0 18px;
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .search button:disabled { opacity: .6; cursor: wait; }
+  .search input:focus-visible, .search button:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+  .msg { min-height: 1.4em; margin: -20px 0 20px; font-size: .9rem; color: var(--muted); }
+  .msg.erro { color: var(--err); }
+
+  .foto { position: relative; height: 210px; border-radius: 14px; overflow: hidden; margin-bottom: 24px; background: var(--bg-soft); }
+  .foto[hidden] { display: none; }
+  .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .foto a {
+    position: absolute; right: 0; bottom: 0; padding: 14px 10px 6px 24px;
+    font-size: .75rem; color: #fff; text-decoration: none;
+    background: linear-gradient(to top left, rgba(0,0,0,.55), transparent 80%);
+  }
+
+  h1 { font-family: Georgia, "Iowan Old Style", serif; font-weight: 400; font-size: 2rem; }
+  .sub { color: var(--muted); margin-top: 4px; font-size: .95rem; }
+  .temp {
+    font-family: Georgia, "Iowan Old Style", serif;
+    font-size: clamp(5.5rem, 24vw, 8.5rem);
+    line-height: 1; margin: 28px 0 8px; letter-spacing: -0.03em;
+  }
+  .temp span { font-size: .4em; vertical-align: top; color: var(--muted); letter-spacing: 0; }
+  .desc { font-size: 1.15rem; }
+  .feels { color: var(--muted); margin-top: 6px; }
+
+  .card { margin-top: 24px; background: var(--bg-soft); border-radius: 14px; padding: 18px 18px 14px; }
+  .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+  .card .nota { color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
+  .card svg { width: 100%; height: auto; display: block; margin-top: 12px; }
+  .times { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .times b { color: var(--text); font-weight: 600; }
+
+  .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .resumo dt { color: var(--muted); font-size: .8rem; }
+  .resumo dd { font-size: 1.15rem; margin-top: 2px; }
+
+  .horas { display: flex; gap: 2px; overflow-x: auto; padding-bottom: 8px; }
+  .h { flex: 0 0 54px; text-align: center; font-size: .85rem; }
+  .h .em { font-size: 1.25rem; margin: 4px 0; }
+  .h .barra { height: 44px; display: flex; align-items: flex-end; justify-content: center; margin-top: 6px; }
+  .h .barra i { display: block; width: 14px; background: var(--rain); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .85; }
+  .h .p { color: var(--rain); font-size: .8rem; margin-top: 2px; }
+  .h .t { font-weight: 600; }
+  .h .hr { color: var(--muted); }
+
+  .dia { display: grid; grid-template-columns: 52px 28px 40px 1fr; align-items: center; gap: 6px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .95rem; }
+  .dia:first-of-type { border-top: 0; }
+  .dia .pp { color: var(--rain); font-size: .85rem; }
+  .faixa { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 8px; }
+  .faixa .min { color: var(--muted); text-align: right; }
+  .faixa .trilho { position: relative; height: 5px; background: var(--line); border-radius: 3px; }
+  .faixa .trilho i { position: absolute; top: 0; bottom: 0; background: var(--sun); border-radius: 3px; }
+
+  dl.grelha { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; }
+  dl.grelha div { padding: 14px 0; border-top: 1px solid var(--line); }
+  dl.grelha div:nth-child(odd) { padding-right: 16px; }
+  dl.grelha dt { color: var(--muted); font-size: .85rem; }
+  dl.grelha dd { font-size: 1.2rem; margin-top: 2px; }
+  footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <form class="search" id="form" autocomplete="off">
+    <input id="q" type="search" placeholder="Pesquisar cidade (ex: Lisboa, Porto, Paris)" aria-label="Cidade" required>
+    <button id="btn" type="submit">Pesquisar</button>
+  </form>
+  <p class="msg" id="msg"></p>
+
+  <div class="foto" id="foto" hidden>
+    <img id="img" alt="">
+    <a id="fonte" href="#" target="_blank" rel="noopener">Imagem: Wikipédia</a>
+  </div>
+
+  <header>
+    <h1 id="cidade"></h1>
+    <p class="sub" id="atualizado"></p>
+  </header>
+
+  <p class="temp" id="temp"></p>
+  <p class="desc" id="desc"></p>
+  <p class="feels" id="feels"></p>
+
+  <section class="card" aria-label="Chuva">
+    <h2>Chuva</h2>
+    <p class="nota" id="chuvaNota"></p>
+    <dl class="resumo">
+      <div><dt>Agora</dt><dd id="chAgora"></dd></div>
+      <div><dt>Próximas 24 h</dt><dd id="ch24"></dd></div>
+      <div><dt>Probabilidade hoje</dt><dd id="chProb"></dd></div>
+    </dl>
+    <div class="horas" id="horas"></div>
+  </section>
+
+  <section class="card" aria-label="Próximos dias">
+    <h2>Próximos 7 dias</h2>
+    <div id="dias"></div>
+  </section>
+
+  <section class="card" aria-label="Nascer e pôr do sol">
+    <h2>Sol</h2>
+    <svg viewBox="0 0 320 130" role="img" aria-label="Posição do sol no dia">
+      <path d="M20 110 A140 140 0 0 1 300 110" fill="none" stroke="#34435e" stroke-width="2" stroke-dasharray="4 5"/>
+      <path id="arco" fill="none" stroke="#f3c969" stroke-width="3" stroke-linecap="round"/>
+      <line x1="8" y1="110" x2="312" y2="110" stroke="#34435e" stroke-width="2"/>
+      <circle id="sol" r="9" fill="#f3c969"/>
+    </svg>
+    <div class="times">
+      <span>Nascer <b id="nascer"></b></span>
+      <span>Pôr <b id="por"></b></span>
+    </div>
+  </section>
+
+  <dl class="grelha">
+    <div><dt>Mínima / máxima</dt><dd id="minmax"></dd></div>
+    <div><dt>Humidade</dt><dd id="hum"></dd></div>
+    <div><dt>Vento</dt><dd id="vento"></dd></div>
+    <div><dt>Rajadas</dt><dd id="rajadas"></dd></div>
+    <div><dt>Pressão</dt><dd id="pressao"></dd></div>
+    <div><dt>Índice UV (máx.)</dt><dd id="uv"></dd></div>
+    <div><dt>Nuvens</dt><dd id="nuvens"></dd></div>
+    <div><dt>Coordenadas</dt><dd id="coord"></dd></div>
+  </dl>
+
+  <footer>Dados: Open-Meteo. Imagens: Wikipédia.</footer>
+</main>
+
+<script>
+  // Sem chave de API: Open-Meteo (tempo) e Wikipédia (imagem) são gratuitos.
+  const CIDADE_INICIAL = "Lisboa";
+
+  const WMO = {
+    0: ["Céu limpo", "☀️"], 1: ["Pouco nublado", "🌤️"], 2: ["Parcialmente nublado", "⛅"], 3: ["Encoberto", "☁️"],
+    45: ["Nevoeiro", "🌫️"], 48: ["Nevoeiro com geada", "🌫️"],
+    51: ["Chuvisco fraco", "🌦️"], 53: ["Chuvisco", "🌦️"], 55: ["Chuvisco forte", "🌧️"],
+    56: ["Chuvisco gelado", "🌧️"], 57: ["Chuvisco gelado forte", "🌧️"],
+    61: ["Chuva fraca", "🌧️"], 63: ["Chuva moderada", "🌧️"], 65: ["Chuva forte", "🌧️"],
+    66: ["Chuva gelada", "🌧️"], 67: ["Chuva gelada forte", "🌧️"],
+    71: ["Neve fraca", "🌨️"], 73: ["Neve", "❄️"], 75: ["Neve forte", "❄️"], 77: ["Grãos de neve", "❄️"],
+    80: ["Aguaceiros fracos", "🌦️"], 81: ["Aguaceiros", "🌧️"], 82: ["Aguaceiros fortes", "🌧️"],
+    85: ["Aguaceiros de neve", "🌨️"], 86: ["Aguaceiros de neve fortes", "🌨️"],
+    95: ["Trovoada", "⛈️"], 96: ["Trovoada com granizo", "⛈️"], 99: ["Trovoada com granizo forte", "⛈️"]
+  };
+  function wmo(code, dia = true) {
+    const w = WMO[code] || ["—", "❔"];
+    return [w[0], (!dia && (code === 0 || code === 1)) ? "🌙" : w[1]];
+  }
+
+  const $ = id => document.getElementById(id);
+  const n = (v, d = 0) => v.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const direcao = g => ["N", "NE", "E", "SE", "S", "SO", "O", "NO"][Math.round(g / 45) % 8];
+  const mins = t => { const [h, m] = t.slice(11, 16).split(":"); return +h * 60 + +m; };
+  const hhmm = t => t.slice(11, 16);
+
+  async function getJSON(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("Erro ao contactar o serviço (" + r.status + ").");
+    return r.json();
+  }
+
+  function aviso(texto, erro) {
+    $("msg").textContent = texto;
+    $("msg").className = "msg" + (erro ? " erro" : "");
+  }
+
+  /* ---------- Tempo ---------- */
+  function render(lugar, d) {
+    const cur = d.current, day = d.daily, hr = d.hourly;
+    const nascer = day.sunrise[0], por = day.sunset[0];
+    const agoraMin = mins(cur.time);
+    const eDia = agoraMin >= mins(nascer) && agoraMin < mins(por);
+    const [texto] = wmo(cur.weather_code, !!cur.is_day);
+
+    $("cidade").textContent = lugar.name + ", " + lugar.country;
+    const [Y, M, D] = cur.time.slice(0, 10).split("-").map(Number);
+    $("atualizado").textContent = "Atualizado a " +
+      new Date(Y, M - 1, D).toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" }) +
+      ", às " + hhmm(cur.time);
+
+    $("temp").innerHTML = n(cur.temperature_2m) + "<span>°C</span>";
+    $("desc").textContent = texto;
+    $("feels").textContent = "Sensação térmica de " + n(cur.apparent_temperature) + " °C";
+
+    /* Chuva */
+    const i0 = Math.max(0, hr.time.findIndex(t => t.slice(0, 13) >= cur.time.slice(0, 13)));
+    const prox = [...Array(24).keys()].map(k => i0 + k).filter(i => i < hr.time.length);
+    const chuva24 = prox.reduce((s, i) => s + (hr.precipitation[i] || 0), 0);
+    const prov = prox.find(i => (hr.precipitation_probability[i] || 0) >= 50);
+    $("chuvaNota").textContent = prov !== undefined
+      ? "Chuva provável por volta das " + hhmm(hr.time[prov]).slice(0, 2) + "h."
+      : "Sem chuva provável nas próximas 24 horas.";
+    $("chAgora").textContent = n(cur.precipitation, 1) + " mm";
+    $("ch24").textContent = n(chuva24, 1) + " mm";
+    $("chProb").textContent = (day.precipitation_probability_max[0] ?? 0) + " %";
+
+    $("horas").innerHTML = prox.map((i, k) => {
+      const t = hr.time[i];
+      const dIdx = Math.max(0, day.time.indexOf(t.slice(0, 10)));
+      const m = mins(t);
+      const dia = m >= mins(day.sunrise[dIdx]) && m < mins(day.sunset[dIdx]);
+      const p = hr.precipitation_probability[i] || 0;
+      return '<div class="h"><div class="hr">' + (k === 0 ? "Agora" : hhmm(t).slice(0, 2) + "h") + '</div>' +
+        '<div class="em">' + wmo(hr.weather_code[i], dia)[1] + '</div>' +
+        '<div class="t">' + n(hr.temperature_2m[i]) + '°</div>' +
+        '<div class="barra"><i style="height:' + Math.max(2, p * 0.44) + 'px"></i></div>' +
+        '<div class="p">' + p + '%</div></div>';
+    }).join("");
+
+    /* 7 dias */
+    const wmin = Math.min(...day.temperature_2m_min), wmax = Math.max(...day.temperature_2m_max);
+    const span = Math.max(1, wmax - wmin);
+    $("dias").innerHTML = day.time.map((dt, i) => {
+      const [y, mo, dd] = dt.split("-").map(Number);
+      const nome = i === 0 ? "Hoje" : new Date(y, mo - 1, dd).toLocaleDateString("pt-PT", { weekday: "short" }).replace(".", "");
+      const lo = day.temperature_2m_min[i], hi = day.temperature_2m_max[i];
+      const left = (lo - wmin) / span * 100, w = Math.max(6, (hi - lo) / span * 100);
+      return '<div class="dia"><span>' + nome + '</span><span>' + wmo(day.weather_code[i])[1] + '</span>' +
+        '<span class="pp">' + (day.precipitation_probability_max[i] ?? 0) + '%</span>' +
+        '<div class="faixa"><span class="min">' + n(lo) + '°</span>' +
+        '<div class="trilho"><i style="left:' + left + '%;width:' + w + '%"></i></div>' +
+        '<span>' + n(hi) + '°</span></div></div>';
+    }).join("");
+
+    /* Sol */
+    $("nascer").textContent = hhmm(nascer);
+    $("por").textContent = hhmm(por);
+    const p = Math.min(1, Math.max(0, (agoraMin - mins(nascer)) / (mins(por) - mins(nascer))));
+    const ang = Math.PI * (1 - p);
+    const x = 160 + 140 * Math.cos(ang), y = 110 - 140 * Math.sin(ang);
+    $("sol").setAttribute("cx", x.toFixed(1));
+    $("sol").setAttribute("cy", y.toFixed(1));
+    $("sol").setAttribute("fill", eDia ? "#f3c969" : "#9aa8c0");
+    $("arco").setAttribute("d", "M20 110 A140 140 0 0 1 " + x.toFixed(1) + " " + y.toFixed(1));
+
+    /* Detalhes */
+    $("minmax").textContent = n(day.temperature_2m_min[0]) + "° / " + n(day.temperature_2m_max[0]) + "°";
+    $("hum").textContent = cur.relative_humidity_2m + " %";
+    $("vento").textContent = n(cur.wind_speed_10m) + " km/h " + direcao(cur.wind_direction_10m);
+    $("rajadas").textContent = n(cur.wind_gusts_10m) + " km/h";
+    $("pressao").textContent = n(cur.pressure_msl) + " hPa";
+    $("uv").textContent = n(day.uv_index_max[0], 1);
+    $("nuvens").textContent = cur.cloud_cover + " %";
+    $("coord").textContent = n(lugar.latitude, 2) + "°, " + n(lugar.longitude, 2) + "°";
+  }
+
+  /* ---------- Imagem da cidade (Wikipédia) ---------- */
+  async function fotoDaCidade(lugar) {
+    try {
+      const s = await getJSON("https://pt.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(lugar.name));
+      if (s.type !== "disambiguation" && s.thumbnail) {
+        return { src: s.thumbnail.source.replace(/\/\d+px-/, "/1000px-"), link: s.content_urls?.desktop?.page };
+      }
+    } catch (e) { /* tenta a pesquisa */ }
+    try {
+      const q = await getJSON("https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search" +
+        "&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=1000&gsrsearch=" +
+        encodeURIComponent(lugar.name + " " + lugar.country));
+      const pg = Object.values(q.query?.pages || {})[0];
+      if (pg?.thumbnail) {
+        return { src: pg.thumbnail.source, link: "https://pt.wikipedia.org/wiki/" + encodeURIComponent(pg.title) };
+      }
+    } catch (e) { /* sem imagem */ }
+    return null;
+  }
+
+  /* ---------- Pesquisa ---------- */
+  let pedido = 0;
+  async function pesquisar(cidade) {
+    const meu = ++pedido;
+    $("btn").disabled = true;
+    aviso("A pesquisar…");
+    try {
+      const g = await getJSON("https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&format=json&name=" +
+        encodeURIComponent(cidade));
+      const lugar = g.results && g.results[0];
+      if (!lugar) throw new Error("Cidade não encontrada. Confirma o nome.");
+
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lugar.latitude + "&longitude=" + lugar.longitude +
+        "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
+        "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max" +
+        "&timezone=auto&forecast_days=7&wind_speed_unit=kmh";
+      const dados = await getJSON(url);
+      if (meu !== pedido) return;
+      render(lugar, dados);
+      aviso("");
+
+      const f = await fotoDaCidade(lugar);
+      if (meu !== pedido) return;
+      if (f) {
+        $("img").src = f.src;
+        $("img").alt = "Imagem de " + lugar.name;
+        $("fonte").href = f.link || "https://pt.wikipedia.org/";
+        $("foto").hidden = false;
+      } else {
+        $("foto").hidden = true;
+      }
+    } catch (e) {
+      if (meu !== pedido) return;
+      aviso(e.message === "Failed to fetch" ? "Sem ligação. Verifica a internet." : e.message, true);
+    } finally {
+      if (meu === pedido) $("btn").disabled = false;
+    }
+  }
+
+  $("img").addEventListener("error", () => { $("foto").hidden = true; });
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const c = $("q").value.trim();
+    if (c) pesquisar(c);
+  });
+
+  pesquisar(CIDADE_INICIAL);
+</script>
+</body>
+</html>
