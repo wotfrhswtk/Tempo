@@ -1,169 +1,509 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-PT" data-bs-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tempo em Viena</title>
-<style>
-  :root {
-    --bg: #1b2433;
-    --bg-soft: #243047;
-    --text: #eef1f6;
-    --muted: #9aa8c0;
-    --line: #34435e;
-    --sun: #f3c969;
-  }
-  * { box-sizing: border-box; margin: 0; }
-  html { color-scheme: dark; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    padding: 40px 20px;
-  }
-  main { width: 100%; max-width: 560px; }
-  h1 {
-    font-family: Georgia, "Iowan Old Style", serif;
-    font-weight: 400;
-    font-size: 2rem;
-  }
-  .sub { color: var(--muted); margin-top: 4px; font-size: .95rem; }
-  .temp {
-    font-family: Georgia, "Iowan Old Style", serif;
-    font-size: clamp(5.5rem, 24vw, 8.5rem);
-    line-height: 1;
-    margin: 28px 0 8px;
-    letter-spacing: -0.03em;
-  }
-  .temp span { font-size: .4em; vertical-align: top; color: var(--muted); letter-spacing: 0; }
-  .desc { font-size: 1.15rem; }
-  .feels { color: var(--muted); margin-top: 6px; }
-  .sun {
-    margin: 36px 0 8px;
-    background: var(--bg-soft);
-    border-radius: 14px;
-    padding: 18px 18px 14px;
-  }
-  .sun svg { width: 100%; height: auto; display: block; }
-  .sun .times { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; margin-top: 4px; }
-  .sun .times b { color: var(--text); font-weight: 600; }
-  dl { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; }
-  dl div { padding: 14px 0; border-top: 1px solid var(--line); }
-  dl div:nth-child(odd) { padding-right: 16px; }
-  dt { color: var(--muted); font-size: .85rem; }
-  dd { font-size: 1.2rem; margin-top: 2px; }
-  footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tempo</title>
+
+  <!-- Bootstrap (estilos) e Chart.js (gráfico) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    /* Cores da página (o resto vem do Bootstrap) */
+    :root[data-bs-theme="dark"] { --bs-body-bg: #1b2433; }
+    .navbar, .card { background: #243047; border-color: #34435e; }
+
+    .slide-img { height: 260px; object-fit: cover; }
+    .temperatura { font-family: Georgia, serif; font-size: 6rem; line-height: 1; }
+    .chance { color: #6fa8ff; }
+    .horas { display: flex; gap: 6px; overflow-x: auto; }
+    .hora-item { flex: 0 0 52px; font-size: .85rem; }
+    .barra { height: 40px; display: flex; align-items: flex-end; justify-content: center; }
+    .barra i { display: block; width: 14px; min-height: 2px; background: #6fa8ff; border-radius: 3px 3px 0 0; }
+    .dia-nome { width: 48px; }
+    .grafico-caixa { position: relative; height: 280px; }
+  </style>
 </head>
+
 <body>
-<main>
-  <header>
-    <h1 id="cidade"></h1>
-    <p class="sub" id="atualizado"></p>
-  </header>
 
-  <p class="temp" id="temp"></p>
-  <p class="desc" id="desc"></p>
-  <p class="feels" id="feels"></p>
+<!-- ============ 1. NAVBAR ============ -->
+<nav class="navbar navbar-expand-lg sticky-top">
+  <div class="container" style="max-width: 720px">
+    <a class="navbar-brand" href="#topo">🌤️ Tempo</a>
 
-  <section class="sun" aria-label="Nascer e pôr do sol">
-    <svg viewBox="0 0 320 130" role="img" aria-label="Posição do sol no dia">
-      <path d="M20 110 A140 140 0 0 1 300 110" fill="none" stroke="#34435e" stroke-width="2" stroke-dasharray="4 5"/>
-      <path id="arco" fill="none" stroke="#f3c969" stroke-width="3" stroke-linecap="round"/>
-      <line x1="8" y1="110" x2="312" y2="110" stroke="#34435e" stroke-width="2"/>
-      <circle id="sol" r="9" fill="#f3c969"/>
-    </svg>
-    <div class="times">
-      <span>Nascer <b id="nascer"></b></span>
-      <span>Pôr <b id="por"></b></span>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+            aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="#agora">Agora</a></li>
+        <li class="nav-item"><a class="nav-link" href="#chuva">Chuva</a></li>
+        <li class="nav-item"><a class="nav-link" href="#previsao">Previsão</a></li>
+        <li class="nav-item"><a class="nav-link" href="#sol">Sol</a></li>
+        <li class="nav-item"><a class="nav-link" href="#detalhes">Detalhes</a></li>
+      </ul>
+
+      <!-- Pesquisa de cidade -->
+      <form id="formulario" class="d-flex gap-2" role="search" autocomplete="off">
+        <input id="campoCidade" class="form-control" type="search" placeholder="Cidade (ex: Porto)" aria-label="Cidade" required>
+        <button id="botao" class="btn btn-warning" type="submit">Pesquisar</button>
+      </form>
+    </div>
+  </div>
+</nav>
+
+
+<main class="container py-4" id="topo" style="max-width: 720px">
+
+  <!-- Mensagens de erro / estado -->
+  <div id="aviso" class="alert d-none" role="alert"></div>
+
+  <!-- ============ 2. CARROSSEL (3 imagens da cidade) ============ -->
+  <div id="carrossel" class="carousel slide rounded overflow-hidden mb-4 d-none">
+    <div class="carousel-indicators" id="indicadores"></div>
+    <div class="carousel-inner" id="slides"></div>
+    <button class="carousel-control-prev" type="button" data-bs-target="#carrossel" data-bs-slide="prev">
+      <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+      <span class="visually-hidden">Anterior</span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#carrossel" data-bs-slide="next">
+      <span class="carousel-control-next-icon" aria-hidden="true"></span>
+      <span class="visually-hidden">Seguinte</span>
+    </button>
+  </div>
+
+  <!-- ============ 3. AGORA ============ -->
+  <section id="agora" class="mb-4">
+    <h1 class="h2 mb-1" id="cidade"></h1>
+    <p class="text-secondary" id="atualizado"></p>
+
+    <div class="d-flex align-items-center gap-2">
+      <span class="temperatura" id="temperatura"></span>
+      <span class="fs-3 text-secondary align-self-start">°C</span>
+      <img id="icone" src="" alt="" width="80" height="80">
+    </div>
+    <p class="fs-5 mb-0" id="descricao"></p>
+    <p class="text-secondary" id="sensacao"></p>
+  </section>
+
+  <!-- ============ 4. CHUVA ============ -->
+  <section id="chuva" class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Chuva</h2>
+      <p class="text-secondary" id="chuvaNota"></p>
+
+      <div class="row text-center mb-3">
+        <div class="col"><div class="text-secondary small">Agora</div><div class="fs-5" id="chuvaAgora"></div></div>
+        <div class="col"><div class="text-secondary small">Próximas 24 h</div><div class="fs-5" id="chuva24h"></div></div>
+        <div class="col"><div class="text-secondary small">Probabilidade máx.</div><div class="fs-5" id="chuvaChance"></div></div>
+      </div>
+
+      <div class="horas" id="horas"></div>
     </div>
   </section>
 
-  <dl>
-    <div><dt>Mínima / máxima</dt><dd id="minmax"></dd></div>
-    <div><dt>Humidade</dt><dd id="hum"></dd></div>
-    <div><dt>Vento</dt><dd id="vento"></dd></div>
-    <div><dt>Rajadas</dt><dd id="rajadas"></dd></div>
-    <div><dt>Pressão</dt><dd id="pressao"></dd></div>
-    <div><dt>Visibilidade</dt><dd id="visib"></dd></div>
-    <div><dt>Nuvens</dt><dd id="nuvens"></dd></div>
-    <div><dt>Coordenadas</dt><dd id="coord"></dd></div>
-  </dl>
+  <!-- ============ 5. PREVISÃO (gráfico + dias) ============ -->
+  <section id="previsao" class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Previsão do tempo</h2>
+      <p class="text-secondary small">Temperatura (linha) e probabilidade de chuva (barras).</p>
 
-  <footer>Dados no formato OpenWeatherMap.</footer>
+      <div class="grafico-caixa mb-3">
+        <canvas id="grafico"></canvas>
+      </div>
+
+      <ul class="list-group list-group-flush" id="dias"></ul>
+    </div>
+  </section>
+
+  <!-- ============ 6. SOL ============ -->
+  <section id="sol" class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Sol</h2>
+      <svg viewBox="0 0 320 130" class="w-100" role="img" aria-label="Posição do sol no dia">
+        <path d="M20 110 A140 140 0 0 1 300 110" fill="none" stroke="#34435e" stroke-width="2" stroke-dasharray="4 5"/>
+        <path id="arcoSol" fill="none" stroke="#f3c969" stroke-width="3" stroke-linecap="round"/>
+        <line x1="8" y1="110" x2="312" y2="110" stroke="#34435e" stroke-width="2"/>
+        <circle id="bolaSol" r="9" fill="#f3c969"/>
+      </svg>
+      <div class="d-flex justify-content-between text-secondary">
+        <span>Nascer <b class="text-body" id="nascer"></b></span>
+        <span>Pôr <b class="text-body" id="por"></b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. DETALHES ============ -->
+  <section id="detalhes" class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5 mb-3">Detalhes</h2>
+      <div class="row row-cols-2 row-cols-md-4 g-3" id="listaDetalhes"></div>
+    </div>
+  </section>
+
+  <footer class="text-secondary small">Dados: OpenWeatherMap. Imagens: Wikimedia Commons.</footer>
 </main>
 
+
+<!-- Bibliotecas -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"></script>
+
 <script>
-  // Cola aqui o JSON da API (ou substitui por um fetch).
-  const data = {
-    "coord": { "lon": 16.3721, "lat": 48.2085 },
-    "weather": [{ "id": 802, "main": "Clouds", "description": "scattered clouds", "icon": "03d" }],
-    "base": "stations",
-    "main": { "temp": 274.01, "feels_like": 270.22, "temp_min": 272.38, "temp_max": 275.15, "pressure": 1039, "humidity": 81, "sea_level": 1039, "grnd_level": 1005 },
-    "visibility": 648,
-    "wind": { "speed": 3.58, "deg": 80, "gust": 7.6 },
-    "clouds": { "all": 28 },
-    "dt": 1796644003,
-    "sys": { "type": 2, "id": 2037452, "country": "AT", "sunrise": 1796625057, "sunset": 1796655667 },
-    "timezone": 3600,
-    "id": 2761369,
-    "name": "Vienna",
-    "cod": 200
-  };
+/* =====================================================
+   1. CONFIGURAÇÃO
+   ===================================================== */
+const CHAVE = "9864d63df92b69619d639369b2b5d8d4";   // chave da OpenWeatherMap
+const CIDADE_INICIAL = "Lisboa";
+const URL_API = "https://api.openweathermap.org/data/2.5/";
+const PARAMETROS = "&units=metric&lang=pt&appid=" + CHAVE;
 
-  const descricoes = {
-    "clear sky": "Céu limpo", "few clouds": "Poucas nuvens", "scattered clouds": "Nuvens dispersas",
-    "broken clouds": "Muito nublado", "overcast clouds": "Céu encoberto", "shower rain": "Aguaceiros",
-    "rain": "Chuva", "light rain": "Chuva fraca", "thunderstorm": "Trovoada", "snow": "Neve",
-    "light snow": "Neve fraca", "mist": "Neblina", "fog": "Nevoeiro"
-  };
-  const nomes = { "Vienna": "Viena" };
 
-  const $ = id => document.getElementById(id);
-  const c = k => k - 273.15;
-  const n = (v, d = 0) => v.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
-  const hora = ts => {
-    const d = new Date((ts + data.timezone) * 1000);
-    return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
-  };
-  const direcao = g => ["N", "NE", "E", "SE", "S", "SO", "O", "NO"][Math.round(g / 45) % 8];
+/* =====================================================
+   2. FUNÇÕES AUXILIARES (pequenas e reutilizáveis)
+   ===================================================== */
+const $ = id => document.getElementById(id);
 
-  const m = data.main;
-  const desc = data.weather[0].description;
+// Formata um número ao estilo português (ex: 1,5)
+function formatar(numero, casas = 0) {
+  return numero.toLocaleString("pt-PT", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+}
 
-  $("cidade").textContent = (nomes[data.name] || data.name) + ", " + data.sys.country;
-  const dia = new Date((data.dt + data.timezone) * 1000);
+// Hora local da cidade, como "14:30". "offset" = diferença ao UTC em segundos.
+function hora(timestamp, offset) {
+  const d = new Date((timestamp + offset) * 1000);
+  return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+}
+
+// Data local da cidade, como "2026-12-14"
+function chaveDia(timestamp, offset) {
+  return new Date((timestamp + offset) * 1000).toISOString().slice(0, 10);
+}
+
+// De "2026-12-14" para "seg."
+function diaSemana(chave) {
+  return new Date(chave + "T12:00:00Z").toLocaleDateString("pt-PT", { weekday: "short", timeZone: "UTC" }).replace(".", "");
+}
+
+function direcaoVento(graus) {
+  return ["N", "NE", "E", "SE", "S", "SO", "O", "NO"][Math.round(graus / 45) % 8];
+}
+
+function iconeURL(codigo) {
+  return "https://openweathermap.org/img/wn/" + codigo + "@2x.png";
+}
+
+function nomePais(codigo) {
+  try { return new Intl.DisplayNames(["pt-PT"], { type: "region" }).of(codigo); }
+  catch (erro) { return codigo; }
+}
+
+function mostrarAviso(texto, tipo = "danger") {
+  const caixa = $("aviso");
+  caixa.textContent = texto;
+  caixa.className = texto ? "alert alert-" + tipo : "alert d-none";
+}
+
+
+/* =====================================================
+   3. BUSCAR DADOS (API)
+   ===================================================== */
+async function pedirJSON(url) {
+  const resposta = await fetch(url);
+  if (resposta.status === 404) throw new Error("Cidade não encontrada. Confirma o nome.");
+  if (resposta.status === 401) throw new Error("Chave inválida ou ainda não ativada (pode demorar até 2 horas).");
+  if (resposta.status === 429) throw new Error("Muitos pedidos. Tenta daqui a pouco.");
+  if (!resposta.ok) throw new Error("Erro ao obter os dados (" + resposta.status + ").");
+  return resposta.json();
+}
+
+// Tempo atual + previsão de 5 dias (de 3 em 3 horas)
+async function buscarTempo(cidade) {
+  const atual = await pedirJSON(URL_API + "weather?q=" + encodeURIComponent(cidade) + PARAMETROS);
+  const previsao = await pedirJSON(URL_API + "forecast?lat=" + atual.coord.lat + "&lon=" + atual.coord.lon + PARAMETROS);
+  return { atual: atual, lista: previsao.list };
+}
+
+// Até 3 imagens da cidade, da Wikimedia Commons
+async function buscarImagens(cidade) {
+  try {
+    const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*" +
+      "&generator=search&gsrnamespace=6&gsrlimit=15" +
+      "&gsrsearch=" + encodeURIComponent(cidade + " filetype:bitmap") +
+      "&prop=imageinfo&iiprop=url|mime&iiurlwidth=960";
+    const dados = await pedirJSON(url);
+    const paginas = Object.values((dados.query && dados.query.pages) || {});
+    return paginas
+      .sort((a, b) => a.index - b.index)
+      .map(p => p.imageinfo && p.imageinfo[0])
+      .filter(info => info && info.mime === "image/jpeg" && info.thumburl)
+      .slice(0, 3)
+      .map(info => ({ src: info.thumburl, link: info.descriptionurl }));
+  } catch (erro) {
+    return [];   // sem imagens: o carrossel fica escondido
+  }
+}
+
+// Junta a previsão (3 em 3 horas) em dias: mínima, máxima, chuva e ícone
+function agruparPorDia(atual, lista) {
+  const offset = atual.timezone;
+  const hoje = chaveDia(atual.dt, offset);
+  const dias = {};
+
+  // O dia de hoje começa com os dados atuais
+  dias[hoje] = { data: hoje, min: atual.main.temp_min, max: atual.main.temp_max,
+                 chance: 0, icone: atual.weather[0].icon, distancia: 99 };
+
+  for (const item of lista) {
+    const chave = chaveDia(item.dt, offset);
+    if (!dias[chave]) {
+      dias[chave] = { data: chave, min: item.main.temp_min, max: item.main.temp_max,
+                      chance: 0, icone: item.weather[0].icon, distancia: 99 };
+    }
+    const dia = dias[chave];
+    dia.min = Math.min(dia.min, item.main.temp_min);
+    dia.max = Math.max(dia.max, item.main.temp_max);
+    dia.chance = Math.max(dia.chance, Math.round(item.pop * 100));
+
+    // O ícone do dia é o da hora mais perto do meio-dia
+    const horaDoItem = new Date((item.dt + offset) * 1000).getUTCHours();
+    const distancia = Math.abs(horaDoItem - 12);
+    if (distancia < dia.distancia) {
+      dia.distancia = distancia;
+      dia.icone = item.weather[0].icon;
+    }
+  }
+  return Object.values(dias);
+}
+
+
+/* =====================================================
+   4. MOSTRAR NO ECRÃ (uma função por secção)
+   ===================================================== */
+
+/* --- Agora --- */
+function mostrarAgora(atual) {
+  const offset = atual.timezone;
+  const dia = new Date((atual.dt + offset) * 1000);
+  const descricao = atual.weather[0].description;
+
+  $("cidade").textContent = atual.name + ", " + nomePais(atual.sys.country);
   $("atualizado").textContent = "Atualizado a " +
     dia.toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) +
-    ", às " + hora(data.dt);
+    ", às " + hora(atual.dt, offset);
 
-  $("temp").innerHTML = n(c(m.temp)) + "<span>°C</span>";
-  $("desc").textContent = descricoes[desc] || desc;
-  $("feels").textContent = "Sensação térmica de " + n(c(m.feels_like)) + " °C";
+  $("temperatura").textContent = formatar(atual.main.temp);
+  $("icone").src = iconeURL(atual.weather[0].icon);
+  $("descricao").textContent = descricao.charAt(0).toUpperCase() + descricao.slice(1);
+  $("sensacao").textContent = "Sensação térmica de " + formatar(atual.main.feels_like) + " °C";
+}
 
-  $("minmax").textContent = n(c(m.temp_min)) + "° / " + n(c(m.temp_max)) + "°";
-  $("hum").textContent = m.humidity + " %";
-  $("vento").textContent = n(data.wind.speed * 3.6) + " km/h " + direcao(data.wind.deg);
-  $("rajadas").textContent = n(data.wind.gust * 3.6) + " km/h";
-  $("pressao").textContent = m.pressure + " hPa";
-  $("visib").textContent = data.visibility >= 1000 ? n(data.visibility / 1000, 1) + " km" : data.visibility + " m";
-  $("nuvens").textContent = data.clouds.all + " %";
-  $("coord").textContent = n(data.coord.lat, 2) + "°, " + n(data.coord.lon, 2) + "°";
+/* --- Chuva --- */
+function mostrarChuva(atual, lista) {
+  const offset = atual.timezone;
+  const proximas = lista.slice(0, 8);   // 8 x 3 h = próximas 24 horas
 
-  $("nascer").textContent = hora(data.sys.sunrise);
-  $("por").textContent = hora(data.sys.sunset);
+  const chuvaAgora = (atual.rain && atual.rain["1h"]) || 0;
+  const chuva24h = proximas.reduce((soma, item) => soma + ((item.rain && item.rain["3h"]) || 0), 0);
+  const chanceMax = Math.round(Math.max(...proximas.map(item => item.pop)) * 100);
 
-  // Posição do sol no arco (0 = nascer, 1 = pôr)
-  const p = Math.min(1, Math.max(0, (data.dt - data.sys.sunrise) / (data.sys.sunset - data.sys.sunrise)));
-  const ang = Math.PI * (1 - p);
-  const x = 160 + 140 * Math.cos(ang);
-  const y = 110 - 140 * Math.sin(ang);
-  $("sol").setAttribute("cx", x.toFixed(1));
-  $("sol").setAttribute("cy", y.toFixed(1));
-  $("arco").setAttribute("d", "M20 110 A140 140 0 0 1 " + x.toFixed(1) + " " + y.toFixed(1));
+  const comChuva = proximas.find(item => item.pop >= 0.5);
+  $("chuvaNota").textContent = comChuva
+    ? "Chuva provável por volta das " + hora(comChuva.dt, offset).slice(0, 2) + "h."
+    : "Sem chuva provável nas próximas 24 horas.";
+
+  $("chuvaAgora").textContent = formatar(chuvaAgora, 1) + " mm";
+  $("chuva24h").textContent = formatar(chuva24h, 1) + " mm";
+  $("chuvaChance").textContent = chanceMax + " %";
+
+  // Faixa com as próximas horas
+  $("horas").innerHTML = proximas.map(item => {
+    const chance = Math.round(item.pop * 100);
+    return `
+      <div class="hora-item text-center">
+        <div class="text-secondary">${hora(item.dt, offset).slice(0, 2)}h</div>
+        <img src="${iconeURL(item.weather[0].icon)}" width="40" height="40" alt="">
+        <div class="fw-semibold">${formatar(item.main.temp)}°</div>
+        <div class="barra"><i style="height:${chance * 0.4}px"></i></div>
+        <div class="chance">${chance}%</div>
+      </div>`;
+  }).join("");
+}
+
+/* --- Previsão: gráfico --- */
+let grafico = null;   // guarda o gráfico para o poder substituir numa nova pesquisa
+
+function mostrarGrafico(lista, offset) {
+  const rotulos = lista.map(item => diaSemana(chaveDia(item.dt, offset)) + " " + hora(item.dt, offset).slice(0, 2) + "h");
+  const temperaturas = lista.map(item => Math.round(item.main.temp));
+  const chances = lista.map(item => Math.round(item.pop * 100));
+
+  Chart.defaults.color = "#9aa8c0";
+  Chart.defaults.borderColor = "#34435e";
+
+  if (grafico) grafico.destroy();
+  grafico = new Chart($("grafico"), {
+    type: "bar",
+    data: {
+      labels: rotulos,
+      datasets: [
+        { type: "line", label: "Temperatura (°C)", data: temperaturas,
+          borderColor: "#f3c969", backgroundColor: "#f3c969", tension: 0.3, yAxisID: "yTemperatura" },
+        { type: "bar", label: "Chuva (%)", data: chances,
+          backgroundColor: "rgba(111, 168, 255, 0.6)", yAxisID: "yChuva" }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { ticks: { maxTicksLimit: 6 } },
+        yTemperatura: { position: "left" },
+        yChuva: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+/* --- Previsão: lista de dias --- */
+function mostrarDias(dias) {
+  $("dias").innerHTML = dias.map((dia, i) => `
+    <li class="list-group-item bg-transparent d-flex align-items-center gap-3">
+      <span class="dia-nome">${i === 0 ? "Hoje" : diaSemana(dia.data)}</span>
+      <img src="${iconeURL(dia.icone)}" width="36" height="36" alt="">
+      <span class="chance ms-auto">${dia.chance}%</span>
+      <span class="text-secondary">${formatar(dia.min)}°</span>
+      <span>${formatar(dia.max)}°</span>
+    </li>`).join("");
+}
+
+/* --- Sol --- */
+function mostrarSol(atual) {
+  const offset = atual.timezone;
+  const nascer = atual.sys.sunrise;
+  const por = atual.sys.sunset;
+
+  $("nascer").textContent = hora(nascer, offset);
+  $("por").textContent = hora(por, offset);
+
+  // progresso do dia: 0 = nascer do sol, 1 = pôr do sol
+  const progresso = Math.min(1, Math.max(0, (atual.dt - nascer) / (por - nascer)));
+  const angulo = Math.PI * (1 - progresso);
+  const x = 160 + 140 * Math.cos(angulo);
+  const y = 110 - 140 * Math.sin(angulo);
+
+  $("bolaSol").setAttribute("cx", x.toFixed(1));
+  $("bolaSol").setAttribute("cy", y.toFixed(1));
+  $("arcoSol").setAttribute("d", "M20 110 A140 140 0 0 1 " + x.toFixed(1) + " " + y.toFixed(1));
+}
+
+/* --- Detalhes --- */
+function mostrarDetalhes(atual, hoje) {
+  const vento = atual.wind;
+  const itens = [
+    ["Mínima / máxima", formatar(hoje.min) + "° / " + formatar(hoje.max) + "°"],
+    ["Humidade", atual.main.humidity + " %"],
+    ["Vento", formatar(vento.speed * 3.6) + " km/h " + direcaoVento(vento.deg || 0)],
+    ["Rajadas", vento.gust != null ? formatar(vento.gust * 3.6) + " km/h" : "—"],
+    ["Pressão", atual.main.pressure + " hPa"],
+    ["Visibilidade", formatar(atual.visibility / 1000, 1) + " km"],
+    ["Nuvens", atual.clouds.all + " %"],
+    ["Coordenadas", formatar(atual.coord.lat, 2) + "°, " + formatar(atual.coord.lon, 2) + "°"]
+  ];
+
+  $("listaDetalhes").innerHTML = itens.map(([rotulo, valor]) => `
+    <div class="col">
+      <div class="text-secondary small">${rotulo}</div>
+      <div class="fs-5">${valor}</div>
+    </div>`).join("");
+}
+
+/* --- Carrossel de imagens --- */
+function mostrarImagens(imagens) {
+  const carrossel = $("carrossel");
+
+  if (imagens.length === 0) {
+    carrossel.classList.add("d-none");
+    return;
+  }
+
+  $("slides").innerHTML = imagens.map((img, i) => `
+    <div class="carousel-item ${i === 0 ? "active" : ""}">
+      <img src="${img.src}" class="d-block w-100 slide-img" alt="Imagem da cidade">
+      <div class="carousel-caption">
+        <a href="${img.link}" target="_blank" rel="noopener" class="small text-white">Wikimedia Commons</a>
+      </div>
+    </div>`).join("");
+
+  $("indicadores").innerHTML = imagens.map((img, i) => `
+    <button type="button" data-bs-target="#carrossel" data-bs-slide-to="${i}"
+            class="${i === 0 ? "active" : ""}" aria-label="Imagem ${i + 1}"></button>`).join("");
+
+  carrossel.classList.remove("d-none");
+
+  // Recria o carrossel (muda de imagem sozinho a cada 4 segundos)
+  const antigo = bootstrap.Carousel.getInstance(carrossel);
+  if (antigo) antigo.dispose();
+  new bootstrap.Carousel(carrossel, { ride: "carousel", interval: 4000 });
+}
+
+
+/* =====================================================
+   5. PESQUISAR (junta tudo)
+   ===================================================== */
+let numeroDoPedido = 0;   // evita que uma pesquisa antiga apague uma mais recente
+
+async function pesquisar(cidade) {
+  const meuPedido = ++numeroDoPedido;
+  $("botao").disabled = true;
+  mostrarAviso("A pesquisar…", "secondary");
+
+  try {
+    const { atual, lista } = await buscarTempo(cidade);
+    if (meuPedido !== numeroDoPedido) return;
+
+    const dias = agruparPorDia(atual, lista);
+
+    mostrarAgora(atual);
+    mostrarChuva(atual, lista);
+    mostrarGrafico(lista, atual.timezone);
+    mostrarDias(dias);
+    mostrarSol(atual);
+    mostrarDetalhes(atual, dias[0]);
+    mostrarAviso("");
+
+    const imagens = await buscarImagens(cidade);
+    if (meuPedido !== numeroDoPedido) return;
+    mostrarImagens(imagens);
+
+  } catch (erro) {
+    if (meuPedido !== numeroDoPedido) return;
+    // TypeError = o browser não conseguiu fazer o pedido (sem internet ou pedido bloqueado)
+    if (erro instanceof TypeError) {
+      mostrarAviso("Não foi possível contactar a internet. Se estás a ver a página dentro do Claude, " +
+                   "descarrega o ficheiro e abre-o no teu browser (Chrome, Edge, Firefox ou Safari).");
+    } else {
+      mostrarAviso(erro.message);
+    }
+  } finally {
+    if (meuPedido === numeroDoPedido) $("botao").disabled = false;
+  }
+}
+
+
+/* =====================================================
+   6. ARRANQUE
+   ===================================================== */
+$("formulario").addEventListener("submit", evento => {
+  evento.preventDefault();
+  const cidade = $("campoCidade").value.trim();
+  if (cidade) pesquisar(cidade);
+});
+
+pesquisar(CIDADE_INICIAL);
 </script>
 </body>
 </html>
